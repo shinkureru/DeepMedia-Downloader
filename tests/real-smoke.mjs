@@ -1,6 +1,6 @@
 // No third-party content: generate a synthetic DASH video/audio fixture and download locally.
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs'
+import {mkdtempSync,rmSync,readFileSync,existsSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {createServer} from 'node:http'
 import path from 'node:path'
@@ -11,10 +11,12 @@ const dir=mkdtempSync(path.join(tmpdir(),'dm-real-'));let server
 try {
   const versions=await checkTools();assert.ok(versions.ytDlp&&versions.ffmpeg&&versions.ffprobe,'real dependencies missing')
   console.log('Real tools:',versions)
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','3','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-f','dash','-seg_duration','1',path.join(dir,'sample.mpd')])
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','3','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-f','dash','-seg_duration','1','-init_seg_name','init-$RepresentationID$.m4s','-media_seg_name','chunk-$RepresentationID$-$Number%05d$.m4s','sample.mpd'],{cwd:dir})
+  console.log('Fixture files:',readdirSync(dir))
+  console.log('MPD:',readFileSync(path.join(dir,'sample.mpd'),'utf8').slice(0,4000))
   server=createServer((req,res)=>{
-    const file=path.join(dir,path.basename(new URL(req.url,'http://127.0.0.1').pathname))
-    if(!existsSync(file))return res.writeHead(404).end()
+    const file=path.join(dir,path.basename(decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname)))
+    if(!existsSync(file)){console.warn('Fixture request not found:',req.url,'fixture files:',readdirSync(dir));return res.writeHead(404).end()}
     const buffer=readFileSync(file)
     res.setHeader('Content-Type',file.endsWith('.mpd')?'application/dash+xml':'application/octet-stream')
     res.setHeader('Content-Length',buffer.length);res.end(req.method==='HEAD'?undefined:buffer)
