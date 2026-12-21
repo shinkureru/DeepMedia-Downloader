@@ -1,4 +1,5 @@
 # Windows x64 portable setup; first run requires Internet access.
+param([switch]$SetupOnly)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Set-Location (Split-Path -Parent $PSScriptRoot)
@@ -90,6 +91,7 @@ if ($installedHash -ne $lockHash -or -not (Test-Path (Join-Path $root 'node_modu
 }
 & $npm run build
 if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+if ($SetupOnly) { Write-Host 'Portable setup and build completed.'; exit 0 }
 $port = if ($env:DEEPMEDIA_PORT) { $env:DEEPMEDIA_PORT } else { '17381' }
 if ($port -notmatch '^\d{4,5}$' -or [int]$port -lt 1024 -or [int]$port -gt 65535) { throw 'Invalid DEEPMEDIA_PORT.' }
 $url = "http://127.0.0.1:$port"

@@ -9,7 +9,7 @@ Windows 本地運行的一頁式影音下載器，繁體中文 Bootstrap 介面�
 3. 瀏覽器自動開啟 http://127.0.0.1:17381 。不要關閉啟動視窗；離開時按 Ctrl+C 停止。日後再雙擊即可。
 4. 貼上網址，解析影片（選用），設定畫質/容器及輸出資料夾，按加入下載佇列。預設輸出在使用者 Downloads/DeepMedia。
 
-> Windows 啟動腳本尚未在實體 Windows 機器完整實測。首次安裝失敗時保留錯誤訊息，依下方方式檢查。程式不需要 Git、Python、全域 npm 或其他影音下載服務。
+> Windows 啟動腳本可透過 GitHub Actions Windows runner 自動驗證 portable 安裝與真實合成影音下載，但尚未在實體使用者 Windows 機器完整實測。首次安裝失敗時保留錯誤訊息，依下方方式檢查。程式不需要 Git、Python、全域 npm 或其他影音下載服務。
 
 ## 功能說明
 
