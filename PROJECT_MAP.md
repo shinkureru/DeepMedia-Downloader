@@ -1,0 +1,12 @@
+# Project map
+- frontend/src/main.tsx: Bootstrap single-page UI, typed controls, event stream display.
+- frontend/src/types.ts + api.ts: client contracts and fetch helper.
+- frontend/src/style.css: responsive styling.
+- backend/engine.mjs: validation, argv building, tool detection, metadata/progress parser, process control.
+- backend/jobs.mjs: serialized queue, JSON persistence, pause/cancel/retry, history.
+- backend/server.mjs: localhost Express with secured API, SSE, build serving, Vite development middleware.
+- Start.bat + scripts/Start.ps1: Windows x64 portable setup/launch; Engine.bat full official CLI.
+- scripts/Start.sh: optional Linux/macOS launch with dependencies on PATH.
+- vendor/yt-dlp: upstream source submodule, pinned to 5069ada7332af7fa0f9ac3c770f402489621cbd7. Runtime uses official release independently.
+- tests/: automated isolated tests and real synthetic media smoke test.
+- .data/ and .runtime/ and dist/ and node_modules/: local, gitignored.
