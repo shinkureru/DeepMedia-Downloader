@@ -1,0 +1,46 @@
+from playwright.sync_api import sync_playwright
+import os, pathlib, tempfile, subprocess, threading, functools, http.server
+with tempfile.TemporaryDirectory() as tmp:
+    path=pathlib.Path(tmp)
+    subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=24','-f','lavfi','-i','sine=frequency=440','-t','2','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-f','dash','-seg_duration','1',str(path/'sample.mpd')],check=True)
+    httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=tmp))
+    threading.Thread(target=httpd.serve_forever,daemon=True).start()
+    env=dict(os.environ,DEEPMEDIA_DATA_DIR=str(path/'state'),DEEPMEDIA_PORT='17482')
+    proc=subprocess.Popen(['node','backend/server.mjs'],env=env)
+    try:
+      with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.environ.get('DEEPMEDIA_BROWSER'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process'])
+        page=browser.new_page(viewport={'width':1440,'height':1100})
+        errs=[]
+        page.on('pageerror',lambda e:errs.append(str(e)))
+        page.goto('http://127.0.0.1:17482')
+        page.get_by_text('本地服務已連線').wait_for(timeout=30000)
+        assert page.get_by_role('button',name='加入下載佇列').is_disabled()
+        page.locator('#urls').fill('not a url')
+        assert page.get_by_role('button',name='解析影片').is_disabled()
+        page.locator('#urls').fill(f'http://127.0.0.1:{httpd.server_port}/sample.mpd')
+        page.get_by_role('button',name='解析影片').click()
+        page.get_by_text('影片格式解析完成').wait_for(timeout=30000)
+        page.get_by_role('button',name='查看所有串流格式').click()
+        page.get_by_role('table').wait_for()
+        page.get_by_role('button',name='收合格式').click()
+        page.get_by_role('button',name='進階設定').click()
+        page.get_by_text('速度限制').wait_for()
+        page.get_by_role('button',name='僅音訊').click()
+        page.get_by_label('音訊格式').wait_for()
+        page.get_by_role('button',name='影片＋音訊').click()
+        page.get_by_label('本地資料夾').fill(str(path/'out'))
+        page.get_by_label('影片容器').select_option('mkv')
+        page.get_by_role('button',name='加入下載佇列').click()
+        page.locator('.job-row').get_by_text('已完成',exact=True).wait_for(timeout=60000)
+        assert list((path/'out').glob('*.mkv'))
+        page.get_by_role('button',name='進階設定').click()
+        page.screenshot(path=str(path/'desktop.png'),full_page=True)
+        page.set_viewport_size({'width':390,'height':844})
+        page.screenshot(path=str(path/'mobile.png'),full_page=True)
+        assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),page.evaluate('document.documentElement.scrollWidth')
+        assert not errs,errs
+        print('PASS: browser end-to-end synthetic parse, format table, mode controls, settings, actual download, SSE completed status, output MKV, responsive no horizontal overflow, no JS errors')
+        browser.close()
+    finally:
+      proc.terminate();proc.wait(timeout=10);httpd.shutdown()

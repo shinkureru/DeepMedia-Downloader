@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.runtime/
+.data/
+.test-venv/
+downloads/
+*.part
+*.ytdl
+*.log
+.env*
