@@ -1,5 +1,5 @@
 # Windows x64 portable setup; first run requires Internet access.
-param([switch]$SetupOnly)
+param([switch]$SetupOnly, [switch]$SmokeLaunch)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Set-Location (Split-Path -Parent $PSScriptRoot)
@@ -76,10 +76,12 @@ if (-not (Test-Path $ffmpeg) -or -not (Test-Path $ffprobe)) {
 if ($LASTEXITCODE -ne 0) { throw 'Node.js failed to run.' }
 & $yt --version
 if ($LASTEXITCODE -ne 0) { throw 'yt-dlp failed to run.' }
-& $ffmpeg -version | Select-Object -First 1
+$ffmpegVersion = & $ffmpeg -version
 if ($LASTEXITCODE -ne 0) { throw 'FFmpeg failed to run.' }
-& $ffprobe -version | Select-Object -First 1
+Write-Host ($ffmpegVersion | Select-Object -First 1)
+$ffprobeVersion = & $ffprobe -version
 if ($LASTEXITCODE -ne 0) { throw 'FFprobe failed to run.' }
+Write-Host ($ffprobeVersion | Select-Object -First 1)
 $npm = Join-Path (Split-Path $node) 'npm.cmd'
 $lockHash = (Get-FileHash (Join-Path $root 'package-lock.json') -Algorithm SHA256).Hash
 $stamp = Join-Path $runtime 'npm-lock.sha256'
@@ -110,6 +112,7 @@ try {
     Start-Sleep -Milliseconds 500
   }
   if (-not $ready) { throw 'Local service did not become ready.' }
+  if ($SmokeLaunch) { Write-Host 'Local health check passed.'; exit 0 }
   Start-Process $url
   Write-Host "DeepMedia is running at $url. Keep this window open; press Ctrl+C to stop."
   $process.WaitForExit()
